@@ -128,12 +128,22 @@ export type Database = {
         Row: {
           id: string;
           report_date: string | null;
+          patrol_id: number | null;
           morning_program_rating: string | null;
           evening_program_rating: string | null;
           night_program_rating: string | null;
           nutrition_rating: string | null;
           relationships_rating: string | null;
           general_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+      };
+      patrols: {
+        Row: {
+          id: number;
+          name: string;
+          description: string | null;
           created_at: string;
           updated_at: string;
         };

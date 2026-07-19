@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Star } from 'lucide-react';
+import { Search, SlidersHorizontal, Star } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
@@ -9,6 +9,7 @@ import Footer from '../components/Footer';
 interface DailyReport {
   id: string;
   report_date: string | null;
+  patrol_id: number | null;
   morning_program_rating: string | null;
   evening_program_rating: string | null;
   night_program_rating: string | null;
@@ -18,6 +19,16 @@ interface DailyReport {
   created_at: string;
   updated_at: string;
 }
+
+interface Patrol {
+  id: number;
+  name: string;
+}
+
+const availableDates = Array.from({ length: 13 }, (_, index) => {
+  const date = new Date(Date.UTC(2026, 6, 27 + index));
+  return date.toISOString().slice(0, 10);
+});
 
 const ratingValue = (rating: string | null) => {
   if (!rating) return null;
@@ -50,8 +61,11 @@ export default function DailyReports() {
   const [reports, setReports] = useState<DailyReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterDate, setFilterDate] = useState('');
+  const [patrolId, setPatrolId] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [patrols, setPatrols] = useState<Patrol[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,17 +73,19 @@ export default function DailyReports() {
       try {
         setIsLoading(true);
         setError(null);
-        const { data, error: queryError } = await supabase
-          .from('daily_camp_reports')
-          .select('*')
-          .order('report_date', { ascending: false });
+        const [{ data, error: queryError }, { data: patrolData, error: patrolError }] = await Promise.all([
+          supabase.from('daily_camp_reports').select('*'),
+          supabase.from('patrols').select('id, name').order('name'),
+        ]);
 
-        if (queryError) {
-          setError(`[${queryError.code}] ${queryError.message}`);
+        if (queryError || patrolError) {
+          const queryFailure = queryError || patrolError;
+          setError(`[${queryFailure.code}] ${queryFailure.message}`);
           return;
         }
 
         setReports(data || []);
+        setPatrols(patrolData || []);
       } catch (fetchError) {
         const message = fetchError instanceof Error ? fetchError.message : 'Erreur inconnue';
         setError(`Erreur lors du chargement des rapports: ${message}`);
@@ -81,11 +97,6 @@ export default function DailyReports() {
     fetchReports();
   }, []);
 
-  const uniqueDates = useMemo(
-    () => Array.from(new Set(reports.map((report) => report.report_date).filter(Boolean))) as string[],
-    [reports]
-  );
-
   const filteredReports = useMemo(() => {
     const normalizedSearch = searchTerm.toLowerCase();
 
@@ -95,14 +106,18 @@ export default function DailyReports() {
           !normalizedSearch ||
           report.general_notes?.toLowerCase().includes(normalizedSearch) ||
           report.report_date?.includes(normalizedSearch);
-        return matchesSearch && (!filterDate || report.report_date === filterDate);
+        const matchesDate = !filterDate || report.report_date === filterDate;
+        const matchesPatrol = !patrolId || String(report.patrol_id) === patrolId;
+        return matchesSearch && matchesDate && matchesPatrol;
       })
       .sort((first, second) => {
-        const firstDate = new Date(first.report_date || first.created_at).getTime();
-        const secondDate = new Date(second.report_date || second.created_at).getTime();
-        return sortOrder === 'desc' ? secondDate - firstDate : firstDate - secondDate;
+        const firstDate = first.report_date || first.created_at;
+        const secondDate = second.report_date || second.created_at;
+        return sortOrder === 'asc'
+          ? firstDate.localeCompare(secondDate)
+          : secondDate.localeCompare(firstDate);
       });
-  }, [filterDate, reports, searchTerm, sortOrder]);
+  }, [filterDate, patrolId, reports, searchTerm, sortOrder]);
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '—';
@@ -143,42 +158,72 @@ export default function DailyReports() {
               <p className="text-gray-600 mt-1">Consultez les rapports quotidiens enregistrés</p>
             </div>
             <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-              <div className="mb-6 relative">
-                <Search className="absolute left-3 top-3 text-gray-400" size={20} />
-                <input
-                  type="text"
-                  placeholder="Rechercher..."
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-shm-red"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Ordre</label>
-                  <select
-                    value={sortOrder}
-                    onChange={(event) => setSortOrder(event.target.value as 'desc' | 'asc')}
-                    className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-shm-red"
-                  >
-                    <option value="desc">Plus récents → Plus anciens</option>
-                    <option value="asc">Plus anciens → Plus récents</option>
-                  </select>
+              <div className="mb-6 flex gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-3 text-gray-400" size={20} />
+                  <input
+                    type="text"
+                    placeholder="Rechercher..."
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-shm-red"
+                  />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
-                  <select
-                    value={filterDate}
-                    onChange={(event) => setFilterDate(event.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-shm-red"
-                  >
-                    <option value="">Toutes les dates</option>
-                    {uniqueDates.map((date) => (
-                      <option key={date} value={date}>{formatDate(date)}</option>
-                    ))}
-                  </select>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsFilterOpen((open) => !open)}
+                  aria-label="Afficher les filtres"
+                  aria-expanded={isFilterOpen}
+                  className={`p-2.5 rounded-lg border transition-colors ${
+                    isFilterOpen || filterDate || patrolId || sortOrder !== 'desc'
+                      ? 'border-shm-red bg-red-50 text-shm-red'
+                      : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <SlidersHorizontal size={20} />
+                </button>
               </div>
+              {isFilterOpen && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Ordre</label>
+                    <select
+                      value={sortOrder}
+                      onChange={(event) => setSortOrder(event.target.value as 'desc' | 'asc')}
+                      className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-shm-red"
+                    >
+                      <option value="desc">Plus récents</option>
+                      <option value="asc">Plus anciens</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                    <select
+                      value={filterDate}
+                      onChange={(event) => setFilterDate(event.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-shm-red"
+                    >
+                      <option value="">Toutes les dates</option>
+                      {availableDates.map((date) => (
+                        <option key={date} value={date}>{formatDate(date)}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Patrouille</label>
+                    <select
+                      value={patrolId}
+                      onChange={(event) => setPatrolId(event.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-shm-red"
+                    >
+                      <option value="">Toutes les patrouilles</option>
+                      {patrols.map((patrol) => (
+                        <option key={patrol.id} value={patrol.id}>{patrol.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
             {isLoading && (
               <div className="flex items-center justify-center py-12">
