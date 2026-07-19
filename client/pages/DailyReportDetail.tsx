@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Star } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
@@ -18,20 +18,6 @@ interface DailyReport {
   created_at: string;
   updated_at: string;
 }
-
-const ratingValue = (rating: string | null) => {
-  if (!rating) return null;
-  const numeric = Number(rating);
-  if (!Number.isNaN(numeric)) return numeric;
-  const filled = (rating.match(/★|⭐|●/g) || []).length;
-  return filled || null;
-};
-
-const StarRating = ({ rating }: { rating: string | null }) => {
-  const value = ratingValue(rating);
-  if (value === null) return <span className="text-gray-400">—</span>;
-  return <div className="flex gap-1">{Array.from({ length: 5 }, (_, index) => <Star key={index} size={24} className={index < value ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'} />)}</div>;
-};
 
 export default function DailyReportDetail() {
   const navigate = useNavigate();
@@ -86,7 +72,7 @@ export default function DailyReportDetail() {
             {report && <article className="bg-white rounded-lg shadow-md p-8">
               <div className="mb-6 pb-6 border-b border-gray-200"><h1 className="text-3xl font-bold text-gray-900">Rapport du {formatDate(report.report_date)}</h1><p className="text-sm text-gray-500 mt-2">Créé le {new Date(report.created_at).toLocaleString('fr-FR')} · Mis à jour le {new Date(report.updated_at).toLocaleString('fr-FR')}</p></div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                {ratingFields.map(([label, rating]) => <div key={label} className="bg-gray-50 rounded-lg p-6"><h2 className="text-lg font-semibold text-gray-900 mb-3">{label}</h2><StarRating rating={rating} /><p className="text-sm text-gray-600 mt-2">Note : {rating || '—'}/5</p></div>)}
+                {ratingFields.map(([label, rating]) => <div key={label} className="bg-gray-50 rounded-lg p-6"><h2 className="text-lg font-semibold text-gray-900 mb-3">{label}</h2><p className="text-gray-700">{rating || '—'}</p></div>)}
               </div>
               <div className="bg-gray-50 rounded-lg p-6"><h2 className="font-semibold text-gray-900 mb-3">Remarques générales</h2><p className="text-gray-700 whitespace-pre-line">{report.general_notes || '—'}</p></div>
             </article>}

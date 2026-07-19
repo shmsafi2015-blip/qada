@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, SlidersHorizontal, Star } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
@@ -29,31 +29,6 @@ const availableDates = Array.from({ length: 13 }, (_, index) => {
   const date = new Date(Date.UTC(2026, 6, 27 + index));
   return date.toISOString().slice(0, 10);
 });
-
-const ratingValue = (rating: string | null) => {
-  if (!rating) return null;
-  const numeric = Number(rating);
-  if (!Number.isNaN(numeric)) return numeric;
-  const filled = (rating.match(/★|⭐|●/g) || []).length;
-  return filled || null;
-};
-
-const StarRating = ({ rating }: { rating: string | null }) => {
-  const value = ratingValue(rating);
-  if (value === null) return <span className="text-gray-400">—</span>;
-
-  return (
-    <div className="flex gap-0.5">
-      {Array.from({ length: 5 }, (_, index) => (
-        <Star
-          key={index}
-          size={16}
-          className={index < value ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}
-        />
-      ))}
-    </div>
-  );
-};
 
 export default function DailyReports() {
   const navigate = useNavigate();
@@ -126,19 +101,6 @@ export default function DailyReports() {
       month: 'long',
       day: 'numeric',
     });
-  };
-
-  const getAverageRating = (report: DailyReport) => {
-    const ratings = [
-      ratingValue(report.morning_program_rating),
-      ratingValue(report.evening_program_rating),
-      ratingValue(report.night_program_rating),
-      ratingValue(report.nutrition_rating),
-      ratingValue(report.relationships_rating),
-    ].filter((rating): rating is number => rating !== null);
-
-    if (ratings.length === 0) return '—';
-    return (ratings.reduce((total, rating) => total + rating, 0) / ratings.length).toFixed(1);
   };
 
   return (
@@ -240,17 +202,13 @@ export default function DailyReports() {
                         <h2 className="text-lg font-semibold text-gray-900">Rapport du {formatDate(report.report_date)}</h2>
                         <p className="text-sm text-gray-500 mt-1">Enregistré le {new Date(report.created_at).toLocaleString('fr-FR')}</p>
                       </div>
-                      <div className="text-right">
-                        <p className="text-xs text-gray-500">Note moyenne</p>
-                        <p className="text-lg font-bold text-shm-red">{getAverageRating(report)}{getAverageRating(report) === '—' ? '' : '/5'}</p>
-                      </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-sm">
-                      <div><p className="text-gray-600 mb-1">Matin</p><StarRating rating={report.morning_program_rating} /></div>
-                      <div><p className="text-gray-600 mb-1">Après-midi</p><StarRating rating={report.evening_program_rating} /></div>
-                      <div><p className="text-gray-600 mb-1">Soir</p><StarRating rating={report.night_program_rating} /></div>
-                      <div><p className="text-gray-600 mb-1">Alimentation</p><StarRating rating={report.nutrition_rating} /></div>
-                      <div><p className="text-gray-600 mb-1">Chefs</p><StarRating rating={report.relationships_rating} /></div>
+                      <div><p className="text-gray-600 mb-1">Matin</p><p className="text-gray-700">{report.morning_program_rating || '—'}</p></div>
+                      <div><p className="text-gray-600 mb-1">Après-midi</p><p className="text-gray-700">{report.evening_program_rating || '—'}</p></div>
+                      <div><p className="text-gray-600 mb-1">Soir</p><p className="text-gray-700">{report.night_program_rating || '—'}</p></div>
+                      <div><p className="text-gray-600 mb-1">Alimentation</p><p className="text-gray-700">{report.nutrition_rating || '—'}</p></div>
+                      <div><p className="text-gray-600 mb-1">Chefs</p><p className="text-gray-700">{report.relationships_rating || '—'}</p></div>
                     </div>
                     <button
                       onClick={() => navigate(`/daily-reports/${report.id}`)}
