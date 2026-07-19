@@ -201,6 +201,9 @@ export default function DailyReports() {
                       <div>
                         <h2 className="text-lg font-semibold text-gray-900">Rapport du {formatDate(report.report_date)}</h2>
                         <p className="text-sm text-gray-500 mt-1">Enregistré le {new Date(report.created_at).toLocaleString('fr-FR')}</p>
+                        <p className="text-sm text-gray-600 mt-1">
+                          Patrouille : {patrols.find((patrol) => patrol.id === report.patrol_id)?.name || 'Non affectée'}
+                        </p>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-sm">
