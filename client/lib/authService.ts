@@ -63,6 +63,9 @@ export async function loginChef(
 ): Promise<{ error: string | null }> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
+    if (error.code === 'email_not_confirmed') {
+      return { error: 'Veuillez confirmer votre adresse email avant de vous connecter.' };
+    }
     return { error: 'Email ou mot de passe incorrect.' };
   }
   return { error: null };
