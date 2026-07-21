@@ -54,23 +54,6 @@ export async function registerChef(data: {
     return { error: authError?.message || 'Erreur lors de la création du compte.' };
   }
 
-  const { error: insertError } = await supabase
-    .from('user_chefs')
-    .insert({
-      cin: data.cin,
-      can: data.can,
-      first_name: data.first_name,
-      last_name: data.last_name,
-      date_of_birth: data.date_of_birth,
-      phone: data.phone,
-      email: data.email,
-      auth_id: authData.user.id,
-      role: 'member',
-    });
-  if (insertError) {
-    console.error('Orphan auth user created, manual cleanup needed:', authData.user.id);
-    return { error: insertError.message };
-  }
   return { error: null };
 }
 
