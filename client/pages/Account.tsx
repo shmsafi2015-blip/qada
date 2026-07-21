@@ -28,7 +28,7 @@ export default function Account() {
     const fetchProfile = async () => {
       try {
         setIsLoading(true);
-        const currentChef = getCurrentChef();
+        const currentChef = await getCurrentChef();
         
         if (!currentChef || !currentChef.cin) {
           setError('Aucun utilisateur connecté');

@@ -1,4 +1,5 @@
 import { LogOut, Menu } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { logoutChef, getCurrentChef } from '../lib/authService';
 
@@ -8,11 +9,15 @@ interface HeaderProps {
 }
 
 export default function Header({ onMenuClick }: HeaderProps) {
-  const currentChef = getCurrentChef();
-  const displayName = currentChef?.firstName || 'Chef';
+  const [currentChef, setCurrentChef] = useState<Awaited<ReturnType<typeof getCurrentChef>>>(null);
+  const displayName = currentChef?.first_name || 'Chef';
 
-  const handleLogout = () => {
-    logoutChef();
+  useEffect(() => {
+    getCurrentChef().then(setCurrentChef);
+  }, []);
+
+  const handleLogout = async () => {
+    await logoutChef();
     window.location.href = '/login';
   };
 

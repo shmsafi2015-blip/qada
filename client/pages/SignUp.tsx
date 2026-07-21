@@ -12,6 +12,7 @@ export default function SignUp() {
     cin: '',
     can: '',
     phone: '',
+    email: '',
     password: '',
     confirmPassword: '',
   });
@@ -86,13 +87,14 @@ export default function SignUp() {
       }
 
       // Register chef with CIN as identifier (trim all fields)
-      const { data, error: regError } = await registerChef({
+      const { error: regError } = await registerChef({
         cin: formData.cin.trim(),
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        dateOfBirth: formData.dateOfBirth,
+        first_name: formData.firstName.trim(),
+        last_name: formData.lastName.trim(),
+        date_of_birth: formData.dateOfBirth,
         can: formData.can.trim(),
         phone: formData.phone.trim(),
+        email: formData.email.trim(),
         password: formData.password,
       });
 
@@ -101,10 +103,8 @@ export default function SignUp() {
         return;
       }
 
-      if (data) {
-        setSuccess(true);
-        setTimeout(() => navigate('/login'), 2000);
-      }
+      setSuccess(true);
+      setTimeout(() => navigate('/email-sent'), 2000);
     } catch (err) {
       setError('Erreur lors de la création du compte');
       console.error(err);
@@ -239,6 +239,22 @@ export default function SignUp() {
                 onChange={handleChange}
                 placeholder="+212 6XX XXX XXX"
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-shm-red focus:border-transparent outline-none transition"
+              />
+            </div>
+
+            {/* Email */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Adresse email *
+              </label>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="chef@shm.org"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-shm-red focus:border-transparent outline-none transition"
+                required
               />
             </div>
 
