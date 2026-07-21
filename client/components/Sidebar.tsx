@@ -8,8 +8,8 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
-  const handleLogout = () => {
-    logoutChef();
+  const handleLogout = async () => {
+    await logoutChef();
     window.location.href = '/login';
   };
 

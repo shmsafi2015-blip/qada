@@ -23,13 +23,11 @@ export default function ForgotPassword() {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
-
+      if (!resetError) setSuccess(true);
       if (resetError) {
         setError(resetError.message || 'Erreur lors de l\'envoi du lien');
         return;
       }
-
-      setSuccess(true);
     } catch (err) {
       setError('Erreur lors de l\'envoi du lien de réinitialisation');
       console.error(err);
